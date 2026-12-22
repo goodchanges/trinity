@@ -167,15 +167,21 @@ def auth_module(monkeypatch):
     audit_mod.AuditEventType = types.SimpleNamespace(AUTHENTICATION="authentication")
     stubs["services"] = services_pkg
     stubs["services.platform_audit_service"] = audit_mod
-    # auth.py grew `from services import login_policy_gate` (ent#849). The stub
-    # `services` package has no __path__ entries, so that import resolves ONLY
-    # through sys.modules — without this stub the file passed solely when an
-    # earlier test had already cached the real module, and errored when run on
-    # its own. Not exercised by the rate-limit paths.
+    # auth.py grew `from services import channel_login_limit, login_policy_gate`.
+    # The stub `services` package has no __path__ entries, so those imports
+    # resolve ONLY through sys.modules — without these stubs the file passed
+    # solely when an earlier test had already cached the real module, and errored
+    # when run on its own. Not exercised by the rate-limit paths.
     policy_mod = types.ModuleType("services.login_policy_gate")
     policy_mod.email_code_allowed = lambda: True
     services_pkg.login_policy_gate = policy_mod
     stubs["services.login_policy_gate"] = policy_mod
+
+    channel_limit_mod = types.ModuleType("services.channel_login_limit")
+    channel_limit_mod.address_allowed = lambda addr: True
+    channel_limit_mod.OVER_LIMIT_REPLY = "Rate limited"
+    services_pkg.channel_login_limit = channel_limit_mod
+    stubs["services.channel_login_limit"] = channel_limit_mod
 
     routers_pkg = types.ModuleType("routers")
     routers_pkg.__path__ = []
