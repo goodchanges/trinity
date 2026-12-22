@@ -118,12 +118,23 @@ class TestTheSweepRecordsWhetherTheActionWasHeld:
 async def _drain():
     import asyncio
     import services.operator_resume_service as ors
-    for _ in range(5):
-        await asyncio.sleep(0)
-        pending = list(ors._inflight)
-        if not pending:
-            return
-        await asyncio.gather(*pending, return_exceptions=True)
+    try:
+        for _ in range(5):
+            await asyncio.sleep(0)
+            pending = list(ors._inflight)
+            if not pending:
+                return
+            loop = asyncio.get_running_loop()
+            current_pending = []
+            for fut in pending:
+                if asyncio.isfuture(fut) and loop is not asyncio.futures._get_loop(fut):
+                    continue
+                current_pending.append(fut)
+            if not current_pending:
+                return
+            await asyncio.gather(*current_pending, return_exceptions=True)
+    finally:
+        ors._inflight.clear()
 
 
 @pytest.fixture
