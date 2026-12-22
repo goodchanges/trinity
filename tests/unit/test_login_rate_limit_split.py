@@ -177,6 +177,12 @@ def auth_module(monkeypatch):
     services_pkg.login_policy_gate = policy_mod
     stubs["services.login_policy_gate"] = policy_mod
 
+    channel_limit_mod = types.ModuleType("services.channel_login_limit")
+    channel_limit_mod.address_allowed = lambda addr: True
+    channel_limit_mod.OVER_LIMIT_REPLY = "Too many requests"
+    services_pkg.channel_login_limit = channel_limit_mod
+    stubs["services.channel_login_limit"] = channel_limit_mod
+
     routers_pkg = types.ModuleType("routers")
     routers_pkg.__path__ = []
     stubs["routers"] = routers_pkg
