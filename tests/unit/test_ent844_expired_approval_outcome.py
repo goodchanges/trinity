@@ -118,12 +118,15 @@ class TestTheSweepRecordsWhetherTheActionWasHeld:
 async def _drain():
     import asyncio
     import services.operator_resume_service as ors
-    for _ in range(5):
-        await asyncio.sleep(0)
-        pending = list(ors._inflight)
-        if not pending:
-            return
-        await asyncio.gather(*pending, return_exceptions=True)
+    try:
+        for _ in range(5):
+            await asyncio.sleep(0)
+            pending = list(ors._inflight)
+            if not pending:
+                return
+            await asyncio.gather(*pending, return_exceptions=True)
+    finally:
+        ors._inflight.clear()
 
 
 @pytest.fixture
