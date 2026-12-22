@@ -118,9 +118,10 @@ class TestTheSweepRecordsWhetherTheActionWasHeld:
 async def _drain():
     import asyncio
     import services.operator_resume_service as ors
+    loop = asyncio.get_running_loop()
     for _ in range(5):
         await asyncio.sleep(0)
-        pending = list(ors._inflight)
+        pending = [t for t in ors._inflight if getattr(t, "get_loop", lambda: loop)() == loop]
         if not pending:
             return
         await asyncio.gather(*pending, return_exceptions=True)
