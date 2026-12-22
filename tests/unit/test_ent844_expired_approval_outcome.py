@@ -124,7 +124,15 @@ async def _drain():
             pending = list(ors._inflight)
             if not pending:
                 return
-            await asyncio.gather(*pending, return_exceptions=True)
+            loop = asyncio.get_running_loop()
+            current_pending = []
+            for fut in pending:
+                if asyncio.isfuture(fut) and loop is not asyncio.futures._get_loop(fut):
+                    continue
+                current_pending.append(fut)
+            if not current_pending:
+                return
+            await asyncio.gather(*current_pending, return_exceptions=True)
     finally:
         ors._inflight.clear()
 
